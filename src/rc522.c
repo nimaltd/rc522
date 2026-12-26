@@ -56,11 +56,11 @@
 #define RC522_READ              0x80U
 
 /* Commands of the reader, and the bit it shows while it is not ready. */
-#define RC522_COMMAND_IDLE      0x00U
-#define RC522_COMMAND_TRANSCEIVE 0x0CU
-#define RC522_COMMAND_AUTHENT   0x0EU
-#define RC522_COMMAND_RESET     0x0FU
-#define RC522_COMMAND_NOT_READY 0x10U
+#define RC522_CMD_IDLE          0x00U
+#define RC522_CMD_TRANSCEIVE    0x0CU
+#define RC522_CMD_AUTHENT       0x0EU
+#define RC522_CMD_RESET         0x0FU
+#define RC522_CMD_NOT_READY     0x10U
 
 /* Bits of the other registers. */
 #define RC522_IRQ_CLEAR         0x7FU
@@ -338,7 +338,7 @@ rc522_err_t rc522_init(rc522_t *handle, SPI_HandleTypeDef *hspi, GPIO_TypeDef *c
 
         HAL_GPIO_WritePin(cs_port, cs_pin, GPIO_PIN_SET);
 
-        err = rc522_set(handle, RC522_REG_COMMAND, RC522_COMMAND_RESET);
+        err = rc522_set(handle, RC522_REG_COMMAND, RC522_CMD_RESET);
         if (err != RC522_ERR_NONE)
         {
             break;
@@ -354,7 +354,7 @@ rc522_err_t rc522_init(rc522_t *handle, SPI_HandleTypeDef *hspi, GPIO_TypeDef *c
             err     = rc522_get(handle, &command_reg, &command, 1U);
         }
         while ((err == RC522_ERR_NONE) && (elapsed <= RC522_START_MS) &&
-               ((elapsed < RC522_FIELD_MS) || ((command & RC522_COMMAND_NOT_READY) != 0U)));
+               ((elapsed < RC522_FIELD_MS) || ((command & RC522_CMD_NOT_READY) != 0U)));
 
         if (err == RC522_ERR_NONE)
         {
@@ -1541,7 +1541,7 @@ static rc522_err_t rc522_start(rc522_t *handle, rc522_step_t step)
     uint8_t       *part                   = handle->priv.part;
     uint8_t       len                     = 0U;
     uint8_t       framing                 = 0U;
-    uint8_t       command                 = RC522_COMMAND_TRANSCEIVE;
+    uint8_t       command                 = RC522_CMD_TRANSCEIVE;
     uint16_t      wait                    = RC522_WAIT_COMMAND;
     bool          has_crc                 = true;
     uint16_t      crc;
@@ -1616,7 +1616,7 @@ static rc522_err_t rc522_start(rc522_t *handle, rc522_step_t step)
                          &handle->data.uid[handle->data.uid_len - RC522_PART_SIZE],
                          RC522_PART_SIZE);
             len     = 2U + RC522_KEY_SIZE + RC522_PART_SIZE;
-            command = RC522_COMMAND_AUTHENT;
+            command = RC522_CMD_AUTHENT;
             has_crc = false;
             break;
 
@@ -1692,7 +1692,7 @@ static rc522_err_t rc522_start(rc522_t *handle, rc522_step_t step)
  * @brief Give the reader a command with a frame, and let it run.
  *
  * @param[in,out] handle   Handle from rc522_init().
- * @param[in]     command  RC522_COMMAND_TRANSCEIVE or RC522_COMMAND_AUTHENT.
+ * @param[in]     command  RC522_CMD_TRANSCEIVE or RC522_CMD_AUTHENT.
  * @param[in]     frame    The frame.
  * @param[in]     len      Its length.
  * @param[in]     framing  The bits of its last byte that count, and above them where in a byte
@@ -1707,7 +1707,7 @@ static rc522_err_t rc522_send(rc522_t *handle, uint8_t command, const uint8_t *f
        time, as a reader whose power failed for a moment has lost them, and says nothing. */
     const uint8_t setup[][2] =
     {
-        { RC522_REG_COMMAND, RC522_COMMAND_IDLE },
+        { RC522_REG_COMMAND, RC522_CMD_IDLE },
         { RC522_REG_COM_IRQ, RC522_IRQ_CLEAR },
         { RC522_REG_FIFO_LEVEL, RC522_FIFO_FLUSH },
         { RC522_REG_TX_CONTROL, RC522_TX_CONTROL_ON },
@@ -1737,7 +1737,7 @@ static rc522_err_t rc522_send(rc522_t *handle, uint8_t command, const uint8_t *f
         err = rc522_set(handle, RC522_REG_COMMAND, command);
     }
 
-    if ((err == RC522_ERR_NONE) && (command == RC522_COMMAND_TRANSCEIVE))
+    if ((err == RC522_ERR_NONE) && (command == RC522_CMD_TRANSCEIVE))
     {
         err = rc522_set(handle, RC522_REG_BIT_FRAMING, RC522_BIT_FRAMING_SEND | framing);
     }
